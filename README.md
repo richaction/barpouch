@@ -19,7 +19,7 @@ See your Ethernet link speed or Wi-Fi transmit rate in the macOS menu bar. linkr
 
 ## Download
 
-Get the universal ZIP from [GitHub Releases](https://github.com/richaction/linkrate/releases/latest), unzip it, and open `linkrate.app`. The same download runs on Apple silicon and Intel Macs with macOS 13 or later.
+[Download the universal DMG](https://github.com/richaction/linkrate/releases/latest/download/linkrate-macos-universal.dmg), open it, then drag `linkrate.app` into **Applications**. The same download runs on Apple silicon and Intel Macs with macOS 13 or later. A ZIP is also available on the [release page](https://github.com/richaction/linkrate/releases/latest).
 
 The download uses an ad hoc signature. If Gatekeeper asks for approval, see [Apple’s instructions for opening an app that hasn’t been notarized](https://support.apple.com/en-us/102445#if-you-want-to-open-an-app-that-hasnt-been-notarized-or-is-from-an-unidentified-developer).
 
@@ -53,7 +53,7 @@ build/linkrate.app/Contents/MacOS/linkrate --status
 
 ### 下载
 
-从 [GitHub Releases](https://github.com/richaction/linkrate/releases/latest) 下载通用 ZIP，解压后打开 `linkrate.app`。同一个包支持运行 macOS 13 或更新版本的 Apple 芯片和 Intel Mac。
+[下载通用 DMG](https://github.com/richaction/linkrate/releases/latest/download/linkrate-macos-universal.dmg)，打开后将 `linkrate.app` 拖进「应用程序」。同一个包支持运行 macOS 13 或更新版本的 Apple 芯片和 Intel Mac。[发布页](https://github.com/richaction/linkrate/releases/latest) 也提供 ZIP。
 
 下载包使用临时签名。如果 macOS 要求确认，可参考 [Apple 的打开指引](https://support.apple.com/zh-cn/102445)。
 
