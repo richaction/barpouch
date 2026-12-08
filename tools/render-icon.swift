@@ -23,9 +23,13 @@ func render(size: Int) throws -> Data {
     graphics.cgContext.scaleBy(x: scale, y: scale)
 
     let tile = NSBezierPath(roundedRect: NSRect(x: 60, y: 60, width: 904, height: 904), xRadius: 200, yRadius: 200)
-    let top = NSColor(srgbRed: 0.15, green: 0.29, blue: 0.43, alpha: 1)
-    let bottom = NSColor(srgbRed: 0.05, green: 0.10, blue: 0.18, alpha: 1)
+    let top = NSColor(srgbRed: 0.98, green: 0.98, blue: 0.97, alpha: 1)
+    let bottom = NSColor(srgbRed: 0.87, green: 0.88, blue: 0.86, alpha: 1)
     NSGradient(starting: top, ending: bottom)?.draw(in: tile, angle: -85)
+
+    tile.lineWidth = 6
+    NSColor(srgbRed: 0.75, green: 0.77, blue: 0.74, alpha: 1).setStroke()
+    tile.stroke()
 
     let port = NSBezierPath()
     port.move(to: NSPoint(x: 266, y: 702))
@@ -37,7 +41,7 @@ func render(size: Int) throws -> Data {
     port.close()
     port.lineJoinStyle = .round
     port.lineWidth = 43
-    NSColor(srgbRed: 0.91, green: 0.98, blue: 1, alpha: 1).setStroke()
+    NSColor(srgbRed: 0.21, green: 0.23, blue: 0.22, alpha: 1).setStroke()
     port.stroke()
 
     let contacts = NSBezierPath()
@@ -47,7 +51,7 @@ func render(size: Int) throws -> Data {
     }
     contacts.lineWidth = 39
     contacts.lineCapStyle = .round
-    NSColor(srgbRed: 0.37, green: 0.89, blue: 0.83, alpha: 1).setStroke()
+    NSColor(srgbRed: 0.15, green: 0.52, blue: 0.33, alpha: 1).setStroke()
     contacts.stroke()
     return bitmap.representation(using: .png, properties: [:])!
 }
