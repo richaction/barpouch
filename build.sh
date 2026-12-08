@@ -3,16 +3,57 @@ set -euo pipefail
 
 cd "$(dirname "$0")"
 app="$PWD/build/linkrate.app"
-architecture="$(uname -m)"
 module_cache="${TMPDIR:-/tmp}/linkrate-swift-module-cache"
 
-mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$module_cache"
-/bin/cp Sources/Info.plist "$app/Contents/Info.plist"
-/bin/cp assets/AppIcon.icns "$app/Contents/Resources/AppIcon.icns"
-xcrun swiftc -O -target "$architecture-apple-macosx13.0" \
-    -module-cache-path "$module_cache" \
-    -import-objc-header Sources/EthernetCarrier.h \
-    Sources/main.swift -o "$app/Contents/MacOS/linkrate"
-/usr/bin/codesign --force --sign - "$app"
-/usr/bin/codesign --verify --strict "$app"
+case "$#:${1:-}" in
+    0:) architectures=("$(uname -m)") ;;
+    1:--universal) architectures=(arm64 x86_64) ;;
+    *)
+        printf 'Usage: %s [--universal]\n' "$0" >&2
+        exit 64
+        ;;
+esac
+
+mkdir -p build "$module_cache"
+staging="$(mktemp -d "$PWD/build/.linkrate.XXXXXX")"
+trap '/bin/rm -rf "$staging"' EXIT
+staged_app="$staging/linkrate.app"
+mkdir -p "$staged_app/Contents/MacOS" "$staged_app/Contents/Resources"
+/bin/cp Sources/Info.plist "$staged_app/Contents/Info.plist"
+/bin/cp assets/AppIcon.icns "$staged_app/Contents/Resources/AppIcon.icns"
+
+binaries=()
+for architecture in "${architectures[@]}"; do
+    binary="$staging/linkrate-$architecture"
+    xcrun swiftc -O -target "$architecture-apple-macosx13.0" \
+        -module-cache-path "$module_cache" \
+        -import-objc-header Sources/EthernetCarrier.h \
+        Sources/main.swift -o "$binary"
+    binaries+=("$binary")
+done
+
+executable="$staged_app/Contents/MacOS/linkrate"
+if [ "${#binaries[@]}" -eq 1 ]; then
+    /bin/mv "${binaries[0]}" "$executable"
+else
+    xcrun lipo -create "${binaries[@]}" -output "$executable"
+fi
+/usr/bin/codesign --force --sign - "$staged_app"
+/usr/bin/codesign --verify --strict "$staged_app"
+
+install_lock="$PWD/build/.linkrate-install.lock"
+if ! /usr/bin/shlock -p "$$" -f "$install_lock"; then
+    printf 'Another build is installing %s. Try again shortly.\n' "$app" >&2
+    exit 1
+fi
+trap '/bin/rm -f "$install_lock"; /bin/rm -rf "$staging"' EXIT
+if [ -e "$app" ]; then
+    /bin/mv "$app" "$staging/previous.app"
+fi
+if ! /bin/mv "$staged_app" "$app"; then
+    if [ -e "$staging/previous.app" ]; then
+        /bin/mv "$staging/previous.app" "$app"
+    fi
+    exit 1
+fi
 printf '%s\n' "$app"

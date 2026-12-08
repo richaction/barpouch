@@ -60,4 +60,4 @@ for size in [16, 32, 128, 256, 512] {
     try render(size: size).write(to: iconSet.appendingPathComponent("icon_\(size)x\(size).png"))
     try render(size: size * 2).write(to: iconSet.appendingPathComponent("icon_\(size)x\(size)@2x.png"))
 }
-try render(size: 160).write(to: output.appendingPathComponent("logo.png"))
+try render(size: 160).write(to: output.appendingPathComponent("linkrate-icon.png"))

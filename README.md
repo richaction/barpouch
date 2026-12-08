@@ -1,25 +1,72 @@
 <p align="center">
-  <img src="assets/logo.png" alt="linkrate 图标" width="96" height="96">
+  <img src="assets/linkrate-icon.png" alt="linkrate app icon" width="96" height="96">
 </p>
 
 # linkrate
 
-在 macOS 菜单栏显示网口的当前链路速率。linkrate 只读本机网络接口，无需联网测速，也不占用网络带宽。
+[![macOS 13+](https://img.shields.io/badge/macOS-13%2B-30363D?logo=apple&logoColor=white)](#download)
+[![Swift and AppKit](https://img.shields.io/badge/Swift-AppKit-F05138?logo=swift&logoColor=white)](Sources/main.swift)
+[![MIT license](https://img.shields.io/badge/license-MIT-238636)](LICENSE)
 
-- 有线默认优先，千兆显示 `1000M`，百兆显示 `100M`。所有有线口断开时自动切到 Wi-Fi 的发送速率。
-- 点击菜单可查看各网口，也可以固定一个接口。固定接口断开时显示 `—`。
-- 收到网络变化通知后更新，显示 Wi-Fi 时订阅无线速率变化，平时每 30 秒补查一次。
+[English](#linkrate) · [简体中文](#zh-cn)
 
-## 构建与运行
+See your Ethernet link speed or Wi-Fi transmit rate in the macOS menu bar. linkrate reads interface data directly from macOS.
 
-需要 macOS 13 或更新版本，以及 Xcode Command Line Tools（可用 `xcode-select --install` 安装）。
+- Ethernet takes priority in automatic mode. A gigabit link shows `1000M` and a 100 Mbps link shows `100M`. When Ethernet is disconnected, linkrate shows the Wi-Fi transmit rate.
+- Open the menu to see all detected interfaces or pin one. A disconnected pinned interface shows `—`.
+- Link changes trigger an update, with a 30-second fallback check. When Wi-Fi is displayed, linkrate also listens for changes in the transmit rate.
+- The menu defaults to English. Choose **Language → 简体中文** to switch to Simplified Chinese. linkrate remembers your selection.
+
+## Download
+
+Get the universal ZIP from [GitHub Releases](https://github.com/richaction/linkrate/releases/latest), unzip it, and open `linkrate.app`. The same download runs on Apple silicon and Intel Macs with macOS 13 or later.
+
+The download uses an ad hoc signature. If Gatekeeper asks for approval, see [Apple’s instructions for opening an app that hasn’t been notarized](https://support.apple.com/en-us/102445#if-you-want-to-open-an-app-that-hasnt-been-notarized-or-is-from-an-unidentified-developer).
+
+## Build from source
+
+Install the Xcode Command Line Tools with `xcode-select --install`, then run these commands from the repository root.
 
 ```sh
 ./build.sh
 open build/linkrate.app
 ```
 
-构建脚本为当前 Mac 编译，并进行本地签名。可以用以下命令查看本机接口及读数。
+The script builds and signs an app for your Mac. Use `./build.sh --universal` to build for both architectures. Print interface readings in Terminal with the following command.
+
+```sh
+build/linkrate.app/Contents/MacOS/linkrate --status
+```
+
+[MIT license](LICENSE)
+
+<a name="zh-cn"></a>
+
+## 简体中文
+
+在 macOS 菜单栏查看有线网口的链路速率或 Wi-Fi 的发送速率。linkrate 直接读取 macOS 提供的网络接口数据。
+
+- 自动模式优先显示有线速率。千兆显示 `1000M`，百兆显示 `100M`。所有有线口断开后，切换到 Wi-Fi 发送速率。
+- 点击菜单可查看检测到的接口，也可以固定一个接口。固定的接口断开时显示 `—`。
+- 网络链路变化时刷新，每 30 秒补查一次。显示 Wi-Fi 时也会监听发送速率的变化。
+- 菜单默认使用英文。选择 **Language → 简体中文** 即可切换，重启后会记住选择。
+
+### 下载
+
+从 [GitHub Releases](https://github.com/richaction/linkrate/releases/latest) 下载通用 ZIP，解压后打开 `linkrate.app`。同一个包支持运行 macOS 13 或更新版本的 Apple 芯片和 Intel Mac。
+
+下载包使用临时签名。如果 macOS 要求确认，可参考 [Apple 的打开指引](https://support.apple.com/zh-cn/102445)。
+
+### 从源码构建
+
+用 `xcode-select --install` 安装 Xcode 命令行工具，然后在仓库根目录运行下面的命令。
+
+```sh
+./build.sh
+open build/linkrate.app
+```
+
+脚本会针对当前 Mac 编译并签名。运行 `./build.sh --universal` 可编译兼容两种芯片的通用包。在终端查看各接口的读数可运行以下命令。
 
 ```sh
 build/linkrate.app/Contents/MacOS/linkrate --status

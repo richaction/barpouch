@@ -3,6 +3,33 @@ import CoreText
 import CoreWLAN
 import SystemConfiguration
 
+enum AppLanguage: String, CaseIterable {
+    case english = "en"
+    case simplifiedChinese = "zh-Hans"
+
+    private static let preferenceKey = "displayLanguage"
+
+    static var preferred: Self {
+        get {
+            UserDefaults.standard.string(forKey: preferenceKey).flatMap(Self.init(rawValue:)) ?? .english
+        }
+        set {
+            UserDefaults.standard.set(newValue.rawValue, forKey: preferenceKey)
+        }
+    }
+
+    var menuTitle: String {
+        switch self {
+        case .english: "English"
+        case .simplifiedChinese: "简体中文"
+        }
+    }
+
+    func text(_ english: String, _ chinese: String) -> String {
+        self == .english ? english : chinese
+    }
+}
+
 enum LinkKind {
     case ethernet
     case wifi
@@ -11,7 +38,7 @@ enum LinkKind {
 struct Link {
     let kind: LinkKind
     let device: String
-    let name: String
+    let name: String?
     let connected: Bool
     let rate: Int?
 
@@ -29,9 +56,13 @@ struct Link {
         }
     }
 
-    var detail: String {
-        guard connected else { return "未连接" }
-        guard let rate else { return "速率未知" }
+    func displayName(in language: AppLanguage) -> String {
+        name ?? language.text("Ethernet", "以太网")
+    }
+
+    func detail(in language: AppLanguage) -> String {
+        guard connected else { return language.text("Disconnected", "未连接") }
+        guard let rate else { return language.text("Unknown speed", "速率未知") }
         return "\(rate) Mbps"
     }
 }
@@ -55,7 +86,7 @@ func readLinks() -> [Link] {
             return nil
         }
         if type == kSCNetworkInterfaceTypeEthernet as String {
-            let name = (SCNetworkInterfaceGetLocalizedDisplayName(interface) as String?) ?? "以太网"
+            let name = SCNetworkInterfaceGetLocalizedDisplayName(interface) as String?
             let carrier = readEthernetCarrier(device)
             guard carrier != 0 else {
                 return Link(kind: .ethernet, device: device, name: name, connected: false, rate: nil)
@@ -127,6 +158,7 @@ final class MenuBarApp: NSObject, NSApplicationDelegate, NSMenuDelegate, CWEvent
     private var pendingWiFiReading: Link?
     private var wifiUpdateQueued = false
     private var displayedLabel: (symbol: String, title: String)?
+    private var language = AppLanguage.preferred
 
     private var pinnedDevice: String? {
         UserDefaults.standard.string(forKey: Self.preference)
@@ -238,9 +270,11 @@ final class MenuBarApp: NSObject, NSApplicationDelegate, NSMenuDelegate, CWEvent
             button.image = menuBarImage(symbol: symbol, title: title)
             displayedLabel = (symbol, title)
         }
-        let detail = link.map { "\($0.name) (\($0.device)) · \($0.detail)" } ?? "网口未连接"
+        let detail = link.map {
+            "\($0.displayName(in: language)) (\($0.device)) · \($0.detail(in: language))"
+        } ?? language.text("No connected interface", "网口未连接")
         button.toolTip = detail
-        button.setAccessibilityLabel("链路速率，\(detail)")
+        button.setAccessibilityLabel(language.text("Link speed, \(detail)", "链路速率，\(detail)"))
     }
 
     func menuNeedsUpdate(_ menu: NSMenu) {
@@ -248,7 +282,11 @@ final class MenuBarApp: NSObject, NSApplicationDelegate, NSMenuDelegate, CWEvent
         updateStatus(from: links)
         menu.removeAllItems()
 
-        let automatic = NSMenuItem(title: "自动（有线优先）", action: #selector(selectInterface(_:)), keyEquivalent: "")
+        let automatic = NSMenuItem(
+            title: language.text("Automatic (Ethernet preferred)", "自动（有线优先）"),
+            action: #selector(selectInterface(_:)),
+            keyEquivalent: ""
+        )
         automatic.target = self
         automatic.state = pinnedDevice == nil ? .on : .off
         menu.addItem(automatic)
@@ -256,7 +294,7 @@ final class MenuBarApp: NSObject, NSApplicationDelegate, NSMenuDelegate, CWEvent
         if !links.isEmpty { menu.addItem(.separator()) }
         for link in links {
             let item = NSMenuItem(
-                title: "\(link.name) (\(link.device))    \(link.detail)",
+                title: "\(link.displayName(in: language)) (\(link.device))    \(link.detail(in: language))",
                 action: #selector(selectInterface(_:)),
                 keyEquivalent: ""
             )
@@ -266,15 +304,41 @@ final class MenuBarApp: NSObject, NSApplicationDelegate, NSMenuDelegate, CWEvent
             menu.addItem(item)
         }
         if let pinnedDevice, !links.contains(where: { $0.device == pinnedDevice }) {
-            let item = NSMenuItem(title: "\(pinnedDevice)    未连接", action: nil, keyEquivalent: "")
+            let detail = language.text("Disconnected", "未连接")
+            let item = NSMenuItem(title: "\(pinnedDevice)    \(detail)", action: nil, keyEquivalent: "")
             item.state = .on
             menu.addItem(item)
         }
 
         menu.addItem(.separator())
-        let quit = NSMenuItem(title: "退出 linkrate", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        let languageItem = NSMenuItem(title: language.text("Language", "语言"), action: nil, keyEquivalent: "")
+        let languages = NSMenu(title: languageItem.title)
+        for option in AppLanguage.allCases {
+            let item = NSMenuItem(title: option.menuTitle, action: #selector(selectLanguage(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = option.rawValue
+            item.state = option == language ? .on : .off
+            languages.addItem(item)
+        }
+        languageItem.submenu = languages
+        menu.addItem(languageItem)
+
+        let quit = NSMenuItem(
+            title: language.text("Quit linkrate", "退出 linkrate"),
+            action: #selector(NSApplication.terminate(_:)),
+            keyEquivalent: "q"
+        )
         quit.target = NSApp
         menu.addItem(quit)
+    }
+
+    @objc private func selectLanguage(_ item: NSMenuItem) {
+        guard let value = item.representedObject as? String, let selected = AppLanguage(rawValue: value) else {
+            return
+        }
+        language = selected
+        AppLanguage.preferred = selected
+        refresh()
     }
 
     @objc private func selectInterface(_ item: NSMenuItem) {
@@ -288,11 +352,13 @@ final class MenuBarApp: NSObject, NSApplicationDelegate, NSMenuDelegate, CWEvent
 }
 
 if CommandLine.arguments.dropFirst().first == "--status" {
+    let language = AppLanguage.preferred
     let links = readLinks()
     for link in links {
-        print("\(link.device) \(link.name): \(link.detail)")
+        print("\(link.device) \(link.displayName(in: language)): \(link.detail(in: language))")
     }
-    print("自动: \(displayedLink(in: links, pinnedDevice: nil)?.title ?? "—")")
+    let title = displayedLink(in: links, pinnedDevice: nil)?.title ?? "—"
+    print("\(language.text("Automatic", "自动")): \(title)")
 } else {
     let app = NSApplication.shared
     let delegate = MenuBarApp()
