@@ -12,6 +12,8 @@
 
 See your Ethernet link speed or Wi-Fi transmit rate in the macOS menu bar. linkrate reads interface data directly from macOS.
 
+<img src="assets/linkrate-preview.png" alt="linkrate showing 1000M in the macOS menu bar with the Ethernet and Wi-Fi interface menu open" width="536">
+
 - Ethernet takes priority in automatic mode. A gigabit link shows `1000M` and a 100 Mbps link shows `100M`. When Ethernet is disconnected, linkrate shows the Wi-Fi transmit rate.
 - Open the menu to see all detected interfaces or pin one. A disconnected pinned interface shows `—`.
 - Link changes trigger an update, with a 30-second fallback check. When Wi-Fi is displayed, linkrate also listens for changes in the transmit rate.
