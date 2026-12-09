@@ -16,6 +16,7 @@ See your Ethernet link speed or Wi-Fi transmit rate in the macOS menu bar. linkr
 
 - Ethernet takes priority in automatic mode. A gigabit link shows `1000M` and a 100 Mbps link shows `100M`. When Ethernet is disconnected, linkrate shows the Wi-Fi transmit rate.
 - Open the menu to see all detected interfaces or pin one. A disconnected pinned interface shows `—`.
+- Turn on **Drag to Top to Maximize** and grant linkrate Accessibility access in **System Settings → Privacy & Security → Accessibility**. Drag a resizable window to the top edge of its display and release to fill the usable area without entering full screen. This setting is off by default.
 - Link changes trigger an update, with a 30-second fallback check. When Wi-Fi is displayed, linkrate also listens for changes in the transmit rate.
 - The menu defaults to English. Choose **Language → 简体中文** to switch to Simplified Chinese. linkrate remembers your selection.
 
@@ -50,6 +51,7 @@ build/linkrate.app/Contents/MacOS/linkrate --status
 
 - 自动模式优先显示有线速率。千兆显示 `1000M`，百兆显示 `100M`。所有有线口断开后，切换到 Wi-Fi 发送速率。
 - 点击菜单可查看检测到的接口，也可以固定一个接口。固定的接口断开时显示 `—`。
+- 在菜单里开启 **拖到顶边时最大化**，并在 **系统设置 → 隐私与安全性 → 辅助功能** 中授权 linkrate。将可调整大小的窗口拖到所在屏幕顶边并松手，窗口就会填满屏幕可用区域，无需进入全屏。此功能默认关闭。
 - 网络链路变化时刷新，每 30 秒补查一次。显示 Wi-Fi 时也会监听发送速率的变化。
 - 菜单默认使用英文。选择 **Language → 简体中文** 即可切换，重启后会记住选择。
 

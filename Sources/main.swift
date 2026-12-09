@@ -150,6 +150,7 @@ final class MenuBarApp: NSObject, NSApplicationDelegate, NSMenuDelegate, CWEvent
     private static let preference = "pinnedInterface"
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private let menu = NSMenu()
+    private let windowSnap = WindowSnap()
     private let wifiClient = CWWiFiClient.shared()
     private var networkStore: SCDynamicStore?
     private var fallbackTimer: Timer?
@@ -169,6 +170,7 @@ final class MenuBarApp: NSObject, NSApplicationDelegate, NSMenuDelegate, CWEvent
         statusItem.button?.imagePosition = .imageOnly
         statusItem.menu = menu
         menu.delegate = self
+        windowSnap.start()
         watchNetworkLinks()
         wifiClient.delegate = self
         try? wifiClient.startMonitoringEvent(with: .linkDidChange)
@@ -184,6 +186,7 @@ final class MenuBarApp: NSObject, NSApplicationDelegate, NSMenuDelegate, CWEvent
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        windowSnap.stop()
         fallbackTimer?.invalidate()
         if let networkStore { SCDynamicStoreSetDispatchQueue(networkStore, nil) }
         try? wifiClient.stopMonitoringAllEvents()
@@ -311,6 +314,26 @@ final class MenuBarApp: NSObject, NSApplicationDelegate, NSMenuDelegate, CWEvent
         }
 
         menu.addItem(.separator())
+        let snapItem = NSMenuItem(
+            title: language.text("Drag to Top to Maximize", "拖到顶边时最大化"),
+            action: #selector(toggleWindowSnap(_:)),
+            keyEquivalent: ""
+        )
+        snapItem.target = self
+        snapItem.state = windowSnap.isEnabled ? .on : .off
+        menu.addItem(snapItem)
+
+        if windowSnap.isEnabled, !windowSnap.hasAccessibilityAccess {
+            let permissionItem = NSMenuItem(
+                title: language.text("Request Accessibility Access…", "请求辅助功能权限…"),
+                action: #selector(requestWindowSnapAccess(_:)),
+                keyEquivalent: ""
+            )
+            permissionItem.target = self
+            menu.addItem(permissionItem)
+        }
+
+        menu.addItem(.separator())
         let languageItem = NSMenuItem(title: language.text("Language", "语言"), action: nil, keyEquivalent: "")
         let languages = NSMenu(title: languageItem.title)
         for option in AppLanguage.allCases {
@@ -330,6 +353,14 @@ final class MenuBarApp: NSObject, NSApplicationDelegate, NSMenuDelegate, CWEvent
         )
         quit.target = NSApp
         menu.addItem(quit)
+    }
+
+    @objc private func toggleWindowSnap(_ item: NSMenuItem) {
+        windowSnap.toggle()
+    }
+
+    @objc private func requestWindowSnapAccess(_ item: NSMenuItem) {
+        windowSnap.requestAccessibilityAccess()
     }
 
     @objc private func selectLanguage(_ item: NSMenuItem) {
