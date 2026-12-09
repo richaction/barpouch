@@ -148,6 +148,7 @@ func menuBarImage(symbol: String, title: String) -> NSImage {
 
 final class MenuBarApp: NSObject, NSApplicationDelegate, NSMenuDelegate, CWEventDelegate {
     private static let preference = "pinnedInterface"
+    private let appName = Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String ?? "BarPouch"
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private let menu = NSMenu()
     private let windowSnap = WindowSnap()
@@ -166,7 +167,7 @@ final class MenuBarApp: NSObject, NSApplicationDelegate, NSMenuDelegate, CWEvent
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        statusItem.autosaveName = "linkrate"
+        statusItem.autosaveName = "linkrate" // Preserve the menu bar position for existing installations.
         statusItem.button?.imagePosition = .imageOnly
         statusItem.menu = menu
         menu.delegate = self
@@ -204,7 +205,7 @@ final class MenuBarApp: NSObject, NSApplicationDelegate, NSMenuDelegate, CWEvent
         }
         let keys = ["State:/Network/Interface"] as CFArray
         let patterns = ["^State:/Network/Interface/[^/]+/Link$", "^Setup:/Network/Service/[^/]+/Interface$"] as CFArray
-        if let store = SCDynamicStoreCreate(nil, "linkrate" as CFString, callback, &context),
+        if let store = SCDynamicStoreCreate(nil, appName as CFString, callback, &context),
            SCDynamicStoreSetNotificationKeys(store, keys, patterns),
            SCDynamicStoreSetDispatchQueue(store, .main) {
             networkStore = store
@@ -346,13 +347,39 @@ final class MenuBarApp: NSObject, NSApplicationDelegate, NSMenuDelegate, CWEvent
         languageItem.submenu = languages
         menu.addItem(languageItem)
 
+        let about = NSMenuItem(
+            title: language.text("About \(appName)", "关于 \(appName)"),
+            action: #selector(showAbout(_:)),
+            keyEquivalent: ""
+        )
+        about.target = self
+        menu.addItem(about)
+
         let quit = NSMenuItem(
-            title: language.text("Quit linkrate", "退出 linkrate"),
+            title: language.text("Quit \(appName)", "退出 \(appName)"),
             action: #selector(NSApplication.terminate(_:)),
             keyEquivalent: "q"
         )
         quit.target = NSApp
         menu.addItem(quit)
+    }
+
+    @objc private func showAbout(_ item: NSMenuItem) {
+        let description = language.text(
+            "Everyday tools for your Mac menu bar.\nCheck Ethernet link speed and Wi-Fi transmit rate. Drag windows to the top edge to maximize them.",
+            "macOS 菜单栏里的日常工具包。\n查看有线链路速率和 Wi-Fi 发送速率。开启窗口最大化后，将窗口拖到屏幕顶边即可铺满可用区域。"
+        )
+        let link = NSAttributedString(
+            string: language.text("Source on GitHub · MIT License", "GitHub 源码 · MIT 许可证"),
+            attributes: [.link: "https://github.com/richaction/barpouch"]
+        )
+        let credits = NSMutableAttributedString(string: "\(description)\n\n")
+        credits.append(link)
+        NSApp.orderFrontStandardAboutPanel(options: [
+            .applicationName: appName,
+            .credits: credits
+        ])
+        NSApp.activate(ignoringOtherApps: true)
     }
 
     @objc private func toggleWindowSnap(_ item: NSMenuItem) {

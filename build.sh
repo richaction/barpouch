@@ -2,8 +2,9 @@
 set -euo pipefail
 
 cd "$(dirname "$0")"
-app="$PWD/build/linkrate.app"
-module_cache="${TMPDIR:-/tmp}/linkrate-swift-module-cache"
+name="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' Sources/Info.plist)"
+app="$PWD/build/$name.app"
+module_cache="${TMPDIR:-/tmp}/$name-swift-module-cache"
 
 case "$#:${1:-}" in
     0:) architectures=("$(uname -m)") ;;
@@ -15,16 +16,16 @@ case "$#:${1:-}" in
 esac
 
 mkdir -p build "$module_cache"
-staging="$(mktemp -d "$PWD/build/.linkrate.XXXXXX")"
+staging="$(mktemp -d "$PWD/build/.$name.XXXXXX")"
 trap '/bin/rm -rf "$staging"' EXIT
-staged_app="$staging/linkrate.app"
+staged_app="$staging/$name.app"
 mkdir -p "$staged_app/Contents/MacOS" "$staged_app/Contents/Resources"
 /bin/cp Sources/Info.plist "$staged_app/Contents/Info.plist"
 /bin/cp assets/AppIcon.icns "$staged_app/Contents/Resources/AppIcon.icns"
 
 binaries=()
 for architecture in "${architectures[@]}"; do
-    binary="$staging/linkrate-$architecture"
+    binary="$staging/$name-$architecture"
     xcrun swiftc -O -target "$architecture-apple-macosx13.0" \
         -module-cache-path "$module_cache" \
         -import-objc-header Sources/EthernetCarrier.h \
@@ -32,7 +33,7 @@ for architecture in "${architectures[@]}"; do
     binaries+=("$binary")
 done
 
-executable="$staged_app/Contents/MacOS/linkrate"
+executable="$staged_app/Contents/MacOS/$name"
 if [ "${#binaries[@]}" -eq 1 ]; then
     /bin/mv "${binaries[0]}" "$executable"
 else
@@ -41,7 +42,7 @@ fi
 /usr/bin/codesign --force --sign - "$staged_app"
 /usr/bin/codesign --verify --strict "$staged_app"
 
-install_lock="$PWD/build/.linkrate-install.lock"
+install_lock="$PWD/build/.$name-install.lock"
 if ! /usr/bin/shlock -p "$$" -f "$install_lock"; then
     printf 'Another build is installing %s. Try again shortly.\n' "$app" >&2
     exit 1
