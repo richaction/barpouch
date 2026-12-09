@@ -12,7 +12,7 @@
 
 See your Ethernet link speed or Wi-Fi transmit rate in the macOS menu bar. linkrate reads interface data directly from macOS.
 
-<img src="assets/linkrate-preview.png" alt="linkrate showing 1000M in the macOS menu bar with the Ethernet and Wi-Fi interface menu open" width="536">
+<img src="assets/linkrate-preview.png" alt="English menu preview showing 1000M and the Drag to Top to Maximize setting enabled" width="536">
 
 - Ethernet takes priority in automatic mode. A gigabit link shows `1000M` and a 100 Mbps link shows `100M`. When Ethernet is disconnected, linkrate shows the Wi-Fi transmit rate.
 - Open the menu to see all detected interfaces or pin one. A disconnected pinned interface shows `—`.
@@ -48,6 +48,8 @@ build/linkrate.app/Contents/MacOS/linkrate --status
 ## 简体中文
 
 在 macOS 菜单栏查看有线网口的链路速率或 Wi-Fi 的发送速率。linkrate 直接读取 macOS 提供的网络接口数据。
+
+<img src="assets/linkrate-preview-zh-cn.png" alt="简体中文菜单示意图，显示 1000M，已勾选拖到顶边时最大化" width="536">
 
 - 自动模式优先显示有线速率。千兆显示 `1000M`，百兆显示 `100M`。所有有线口断开后，切换到 Wi-Fi 发送速率。
 - 点击菜单可查看检测到的接口，也可以固定一个接口。固定的接口断开时显示 `—`。
