@@ -29,7 +29,7 @@ for architecture in "${architectures[@]}"; do
     xcrun swiftc -O -target "$architecture-apple-macosx13.0" \
         -module-cache-path "$module_cache" \
         -import-objc-header Sources/EthernetCarrier.h \
-        Sources/main.swift Sources/WindowSnap.swift -o "$binary"
+        Sources/main.swift Sources/WindowSnap.swift Sources/PeripheralBattery.swift -o "$binary"
     binaries+=("$binary")
 done
 

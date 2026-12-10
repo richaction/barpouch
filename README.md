@@ -10,7 +10,7 @@
 
 [English](#barpouch) · [简体中文](#zh-cn)
 
-BarPouch is a lightweight toolkit for the macOS menu bar. Check your Ethernet link speed or Wi-Fi transmit rate at a glance, and drag windows to the top edge to maximize them.
+BarPouch is a lightweight toolkit for the macOS menu bar. Check your network link speed and keyboard or mouse battery at a glance, and drag windows to the top edge to maximize them.
 
 <img src="assets/linkrate-preview.png" alt="English menu preview showing 1000M and the Drag to Top to Maximize setting enabled" width="536">
 
@@ -18,6 +18,7 @@ BarPouch is a lightweight toolkit for the macOS menu bar. Check your Ethernet li
 
 - Ethernet takes priority in automatic mode. A gigabit link shows `1000M` and a 100 Mbps link shows `100M`. When Ethernet is disconnected, BarPouch shows the Wi-Fi transmit rate.
 - Open the menu to see all detected interfaces or pin one. A disconnected pinned interface shows `—`.
+- **Keyboard and Mouse Battery** shows the charge percentage and charging status for supported devices, including Magic Keyboard and Magic Mouse. BarPouch reads fresh values when the menu opens, then responds to macOS power updates and checks again every five seconds until the menu closes.
 - Turn on **Drag to Top to Maximize** and grant BarPouch Accessibility access in **System Settings → Privacy & Security → Accessibility**. Drag a resizable window to the top edge of its display and release to fill the usable area without entering full screen. This setting is off by default.
 - Link changes trigger an update, with a 30-second fallback check. When Wi-Fi is displayed, BarPouch also listens for changes in the transmit rate.
 - The menu defaults to English. Choose **Language → 简体中文** to switch to Simplified Chinese. BarPouch remembers your selection.
@@ -49,7 +50,7 @@ build/BarPouch.app/Contents/MacOS/BarPouch --status
 
 ## 简体中文
 
-BarPouch 是一款轻量的 macOS 菜单栏工具包。随时查看有线链路速率或 Wi-Fi 发送速率，也可以把窗口拖到屏幕顶边来最大化。
+BarPouch 是一款轻量的 macOS 菜单栏工具包。随时查看有线链路速率、Wi-Fi 发送速率和键鼠电量，也可以把窗口拖到屏幕顶边来最大化。
 
 <img src="assets/linkrate-preview-zh-cn.png" alt="简体中文菜单示意图，显示 1000M，已勾选拖到顶边时最大化" width="536">
 
@@ -57,6 +58,7 @@ BarPouch 是一款轻量的 macOS 菜单栏工具包。随时查看有线链路�
 
 - 自动模式优先显示有线速率。千兆显示 `1000M`，百兆显示 `100M`。所有有线口断开后，切换到 Wi-Fi 发送速率。
 - 点击菜单可查看检测到的接口，也可以固定一个接口。固定的接口断开时显示 `—`。
+- **键盘和鼠标电量**显示受支持设备的电量百分比和充电状态，包括 Magic Keyboard 和 Magic Mouse。打开菜单时立即读取，菜单打开期间响应 macOS 的电源状态通知，并每 5 秒补查一次。关闭菜单后停止补查。
 - 在菜单里开启 **拖到顶边时最大化**，并在 **系统设置 → 隐私与安全性 → 辅助功能** 中授权 BarPouch。将可调整大小的窗口拖到所在屏幕顶边并松手，窗口就会填满屏幕可用区域，无需进入全屏。此功能默认关闭。
 - 网络链路变化时刷新，每 30 秒补查一次。显示 Wi-Fi 时也会监听发送速率的变化。
 - 菜单默认使用英文。选择 **Language → 简体中文** 即可切换，重启后会记住选择。

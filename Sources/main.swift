@@ -2,6 +2,7 @@ import AppKit
 import CoreText
 import CoreWLAN
 import SystemConfiguration
+import notify
 
 enum AppLanguage: String, CaseIterable {
     case english = "en"
@@ -155,6 +156,10 @@ final class MenuBarApp: NSObject, NSApplicationDelegate, NSMenuDelegate, CWEvent
     private let wifiClient = CWWiFiClient.shared()
     private var networkStore: SCDynamicStore?
     private var fallbackTimer: Timer?
+    private var batteryRefreshTimer: Timer?
+    private var batteryNotificationTokens: [Int32] = []
+    private var batteryReadings: [PeripheralBattery] = []
+    private var batteryItems: [NSMenuItem] = []
     private var displayedWiFi: String?
     private var wifiQualitySubscribed = false
     private var pendingWiFiReading: Link?
@@ -189,6 +194,7 @@ final class MenuBarApp: NSObject, NSApplicationDelegate, NSMenuDelegate, CWEvent
     func applicationWillTerminate(_ notification: Notification) {
         windowSnap.stop()
         fallbackTimer?.invalidate()
+        stopBatteryUpdates()
         if let networkStore { SCDynamicStoreSetDispatchQueue(networkStore, nil) }
         try? wifiClient.stopMonitoringAllEvents()
         NSWorkspace.shared.notificationCenter.removeObserver(self)
@@ -315,6 +321,13 @@ final class MenuBarApp: NSObject, NSApplicationDelegate, NSMenuDelegate, CWEvent
         }
 
         menu.addItem(.separator())
+        let batteryHeading = language.text("Keyboard and Mouse Battery", "键盘和鼠标电量")
+        menu.addItem(batteryMenuItem(labels: [batteryLabel(batteryHeading)]))
+        batteryReadings = PeripheralBattery.readConnected()
+        batteryItems = batteryMenuItems(for: batteryReadings)
+        for item in batteryItems { menu.addItem(item) }
+
+        menu.addItem(.separator())
         let snapItem = NSMenuItem(
             title: language.text("Drag to Top to Maximize", "拖到顶边时最大化"),
             action: #selector(toggleWindowSnap(_:)),
@@ -364,10 +377,113 @@ final class MenuBarApp: NSObject, NSApplicationDelegate, NSMenuDelegate, CWEvent
         menu.addItem(quit)
     }
 
+    func menuWillOpen(_ menu: NSMenu) {
+        stopBatteryUpdates()
+        let timer = Timer(timeInterval: 5, repeats: true) { [weak self] _ in
+            self?.refreshBatteryItems()
+        }
+        RunLoop.main.add(timer, forMode: .eventTracking)
+        RunLoop.main.add(timer, forMode: .common)
+        batteryRefreshTimer = timer
+
+        // Powerd posts these notifications for accessory power, connection and capacity changes.
+        let notifications = [
+            "com.apple.system.accpowersources.source",
+            "com.apple.system.accpowersources.attach",
+            "com.apple.system.accpowersources.timeremaining"
+        ]
+        for name in notifications {
+            var token: Int32 = 0
+            let result = notify_register_dispatch(name, &token, .global(qos: .userInitiated)) { [weak self] _ in
+                // Menu tracking runs the main run loop in a different mode.
+                RunLoop.main.perform(inModes: [.default, .eventTracking]) { [weak self] in
+                    guard let self, self.batteryRefreshTimer != nil else { return }
+                    self.refreshBatteryItems()
+                }
+                CFRunLoopWakeUp(CFRunLoopGetMain())
+            }
+            if result == NOTIFY_STATUS_OK { batteryNotificationTokens.append(token) }
+        }
+    }
+
+    func menuDidClose(_ menu: NSMenu) {
+        stopBatteryUpdates()
+    }
+
+    private func stopBatteryUpdates() {
+        batteryRefreshTimer?.invalidate()
+        batteryRefreshTimer = nil
+        for token in batteryNotificationTokens { notify_cancel(token) }
+        batteryNotificationTokens.removeAll()
+    }
+
+    private func batteryMenuItems(for readings: [PeripheralBattery]) -> [NSMenuItem] {
+        guard !readings.isEmpty else {
+            let empty = language.text("No battery readings available", "暂无可用电量")
+            return [batteryMenuItem(labels: [batteryLabel(empty)])]
+        }
+
+        let names = readings.map { batteryLabel($0.name) }
+        let nameWidth = names.map { $0.frame.width }.max() ?? 0
+        let percentWidth = batteryLabel("100%").frame.width
+        return zip(readings, names).map { reading, name in
+            let status: String
+            switch reading.isCharging {
+            case true?: status = language.text("Charging", "充电中")
+            case false?: status = language.text("Not charging", "未充电")
+            case nil: status = language.text("Charging status unavailable", "充电状态未知")
+            }
+            name.setFrameSize(NSSize(width: nameWidth, height: name.frame.height))
+            let percent = batteryLabel("\(reading.percent)%")
+            percent.alignment = .right
+            percent.setFrameSize(NSSize(width: percentWidth, height: percent.frame.height))
+            return batteryMenuItem(labels: [name, percent, batteryLabel(status)])
+        }
+    }
+
+    private func refreshBatteryItems() {
+        let readings = PeripheralBattery.readConnected()
+        guard batteryReadings != readings, let firstItem = batteryItems.first else { return }
+        let firstIndex = menu.index(of: firstItem)
+        guard firstIndex >= 0 else { return }
+        for item in batteryItems { menu.removeItem(item) }
+        batteryReadings = readings
+        batteryItems = batteryMenuItems(for: readings)
+        for (offset, item) in batteryItems.enumerated() {
+            menu.insertItem(item, at: firstIndex + offset)
+        }
+    }
+
+    private func batteryLabel(_ title: String) -> NSTextField {
+        // A label keeps this read-only row legible without making it selectable.
+        let label = NSTextField(labelWithString: title)
+        label.font = .menuFont(ofSize: 0)
+        label.textColor = .labelColor
+        label.sizeToFit()
+        return label
+    }
+
+    private func batteryMenuItem(labels: [NSTextField]) -> NSMenuItem {
+        let height = max(24, (labels.map { $0.frame.height }.max() ?? 0) + 4)
+        let row = NSView()
+        var x: CGFloat = 28
+        for label in labels {
+            label.setFrameOrigin(NSPoint(x: x, y: floor((height - label.frame.height) / 2)))
+            row.addSubview(label)
+            x = label.frame.maxX + 12
+        }
+        row.setFrameSize(NSSize(width: x + 4, height: height))
+
+        let title = labels.map(\.stringValue).joined(separator: " ")
+        let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+        item.view = row
+        return item
+    }
+
     @objc private func showAbout(_ item: NSMenuItem) {
         let description = language.text(
-            "Everyday tools for your Mac menu bar.\nCheck Ethernet link speed and Wi-Fi transmit rate. Drag windows to the top edge to maximize them.",
-            "macOS 菜单栏里的日常工具包。\n查看有线链路速率和 Wi-Fi 发送速率。开启窗口最大化后，将窗口拖到屏幕顶边即可铺满可用区域。"
+            "Everyday tools for your Mac menu bar.\nCheck network link speeds and keyboard and mouse battery levels. Drag windows to the top edge to maximize them.",
+            "macOS 菜单栏里的日常工具包。\n查看网络链路速率和键鼠电量。开启窗口最大化后，将窗口拖到屏幕顶边即可铺满可用区域。"
         )
         let link = NSAttributedString(
             string: language.text("Source on GitHub · MIT License", "GitHub 源码 · MIT 许可证"),
