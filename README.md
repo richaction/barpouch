@@ -12,9 +12,7 @@
 
 BarPouch is a lightweight toolkit for the macOS menu bar. Check your network link speed and keyboard or mouse battery at a glance, and drag windows to the top edge to maximize them.
 
-<img src="assets/linkrate-preview.png" alt="English menu preview showing 1000M and the Drag to Top to Maximize setting enabled" width="536">
-
-*Menu preview from LinkRate 0.2.0.*
+<img src="assets/linkrate-preview.png" alt="BarPouch 0.4.0 menu in English showing network link speeds, keyboard and mouse battery levels, and charging status" width="536" height="470">
 
 - Ethernet takes priority in automatic mode. A gigabit link shows `1000M` and a 100 Mbps link shows `100M`. When Ethernet is disconnected, BarPouch shows the Wi-Fi transmit rate.
 - Open the menu to see all detected interfaces or pin one. A disconnected pinned interface shows `—`.
@@ -52,9 +50,7 @@ build/BarPouch.app/Contents/MacOS/BarPouch --status
 
 BarPouch 是一款轻量的 macOS 菜单栏工具包。随时查看有线链路速率、Wi-Fi 发送速率和键鼠电量，也可以把窗口拖到屏幕顶边来最大化。
 
-<img src="assets/linkrate-preview-zh-cn.png" alt="简体中文菜单示意图，显示 1000M，已勾选拖到顶边时最大化" width="536">
-
-*菜单截图来自 LinkRate 0.2.0。*
+<img src="assets/linkrate-preview-zh-cn.png" alt="BarPouch 0.4.0 简体中文菜单，显示网络链路速率、键盘和鼠标电量及充电状态" width="536" height="470">
 
 - 自动模式优先显示有线速率。千兆显示 `1000M`，百兆显示 `100M`。所有有线口断开后，切换到 Wi-Fi 发送速率。
 - 点击菜单可查看检测到的接口，也可以固定一个接口。固定的接口断开时显示 `—`。
